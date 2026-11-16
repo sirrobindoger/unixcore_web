@@ -119,6 +119,13 @@ sign-in goes through Discord:
   the editor and uploads need a writer session. Logged-out visitors see a line on the
   index inviting them to ask to write.
 
+- **FAQ** at `/blog/faq` is `bot/templates/blog/faq.md` (markdown, read on every request,
+  so edits show after a deploy without a restart).
+- **Announcements:** the first time a post is published, it's posted to the Discord blog
+  channel ┃「-blog-」〘¶〙 through a webhook the bot owns (`BLOG_WEBHOOK_URL` in the
+  server's `bot/.env`), with the writer, title, excerpt, first image and link buttons.
+  Edits and re-publishing stay quiet.
+
 Writer list, from your machine (runs `bot/blog-admin.ts` on the VPS as the bot's user):
 
 ```bash

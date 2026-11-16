@@ -9,6 +9,7 @@ import {
 	AuthError, PENDING_COOKIE, SESSION_COOKIE, currentAuthor, pendingExists, sendCode, sessionTtlMs, signOut, verifyCode,
 } from "./auth";
 import { renderMarkdown } from "./markdown";
+import { announcePost } from "./notify";
 import { type Author, Authors, Media, type PostStatus, Posts } from "./store";
 import * as V from "./views";
 
@@ -16,7 +17,7 @@ const STATIC_DIR = path.join(import.meta.dir, "..", "templates", "blog");
 const STATIC: Record<string, string> = { "blog.css": "text/css; charset=utf-8", "editor.js": "text/javascript; charset=utf-8" };
 const LIMITS = { title: 140, body: 100_000 };
 // Words that can't be post slugs because they're routes.
-const RESERVED = new Set(["login", "logout", "new", "author", "media", "static", "api", "feed", "drafts", "edit"]);
+const RESERVED = new Set(["login", "logout", "new", "author", "media", "static", "api", "feed", "drafts", "edit", "faq"]);
 const SECURE = config.publicUrl.startsWith("https://");
 
 // Pages: no inline script, media from anywhere (people embed remote images), forms only to us.
@@ -181,6 +182,8 @@ async function route(c: Ctx): Promise<Response> {
 			headers: { "content-type": STATIC[b]!, "cache-control": "public, max-age=300" },
 		});
 	if (a === "media" && b && GET && !d) return serveMedia(c, b);
+	if (a === "faq" && !b && GET)
+		return html(V.faqPage(me, renderMarkdown(await Bun.file(path.join(STATIC_DIR, "faq.md")).text())));
 
 	// sign in / out
 	if (a === "login" && !b) {
@@ -231,6 +234,7 @@ async function route(c: Ctx): Promise<Response> {
 			if (d.err) return html(V.editorPage(me, {}, d, Media.usedBytes(me.id), { err: d.err }), 400);
 			const slug = slugify(d.title);
 			Posts.create(me.id, slug, d.title, d.body, d.status);
+			if (d.status === "published") void announcePost(Posts.bySlug(slug)!);
 			return redirect(`/blog/${slug}`);
 		}
 	}
@@ -254,6 +258,8 @@ async function route(c: Ctx): Promise<Response> {
 			const dr = await readDraft(req);
 			if (dr.err) return html(V.editorPage(me!, { slug: post.slug, status: post.status }, dr, Media.usedBytes(me!.id), { err: dr.err }), 400);
 			Posts.update(post.id, dr.title, dr.body, dr.status);
+			// Only the first publish is announced, so edits and re-publishing stay quiet.
+			if (dr.status === "published" && !post.published_at) void announcePost(Posts.bySlug(post.slug)!);
 			return redirect(`/blog/${post.slug}`);
 		}
 		if (b === "delete" && POST) {

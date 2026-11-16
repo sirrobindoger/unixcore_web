@@ -91,6 +91,8 @@ nav form { margin: 0; }
 /* one post */
 .title { margin: 0; font: bold clamp(24px, 5vw, 34px)/1.15 Verdana, Tahoma, "DejaVu Sans", sans-serif; letter-spacing: -0.03em; overflow-wrap: anywhere; }
 .tools { margin-top: 14px; }
+.faq { margin-top: 20px; }
+.faq h2 { font-size: 18px; margin-top: 1.6em; }
 article .prose { margin-top: 24px; padding-top: 20px; border-top: 1px solid #262626; }
 
 .author { display: flex; align-items: center; gap: 16px; }

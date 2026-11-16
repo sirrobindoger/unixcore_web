@@ -48,7 +48,7 @@ ${opts.script ? `<script src="/blog/static/${opts.script}?v=${V}" defer></script
 <div class="box">
 	<header>
 		<h1><a href="/blog">blog</a></h1>
-		<nav>${nav}<a class="btn" href="/">&larr; unixcore.sh</a></nav>
+		<nav>${nav}<a class="btn" href="/blog/faq">faq</a><a class="btn" href="/">&larr; unixcore.sh</a></nav>
 	</header>
 ${body}
 </div>
@@ -59,6 +59,14 @@ ${body}
 </footer>
 </body>
 </html>`;
+}
+
+export function faqPage(me: Author | null, bodyHtml: string) {
+	return layout("faq - unixcore.sh blog", `
+	<div class="panel">
+		<h2 class="title">faq</h2>
+		<div class="prose faq">${bodyHtml}</div>
+	</div>`, me);
 }
 
 const notice = (n?: { err?: string; ok?: string }) =>
@@ -76,7 +84,7 @@ const postList = (posts: PostView[], empty: string) =>
 
 export function indexPage(me: Author | null, posts: PostView[], drafts: PostView[]) {
 	// Logged-out visitors get a line inviting them to write.
-	const invite = me ? "" : `<p class="invite">want to write here? ask sirro to add you as a writer, then <a href="/blog/login">sign in</a> with your discord username.</p>`;
+	const invite = me ? "" : `<p class="invite">want to write here? ask sirro to add you as a writer, then <a href="/blog/login">sign in</a> with your discord username. <a href="/blog/faq">how it works</a>.</p>`;
 	const mine = drafts.length ? `<div class="panel"><h3>your drafts</h3>${postList(drafts, "")}</div>` : "";
 	return layout("blog - unixcore.sh", `
 	${invite}${mine}

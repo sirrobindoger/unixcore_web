@@ -60,6 +60,8 @@ export const config = {
 		maxUploadBytes: Number(opt("BLOG_MAX_UPLOAD_MB", "25")) * 1024 * 1024,
 		quotaBytes: Number(opt("BLOG_QUOTA_MB", "300")) * 1024 * 1024,
 		sessionDays: Number(opt("BLOG_SESSION_DAYS", "7")),
+		// Discord webhook in the blog channel; each post is announced there when first published.
+		webhookUrl: opt("BLOG_WEBHOOK_URL", ""),
 	},
 
 	// Discord <-> IRC bridge (bot/irc.ts). Off unless IRC_BRIDGES (or the older
