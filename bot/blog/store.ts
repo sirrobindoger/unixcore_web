@@ -37,6 +37,20 @@ db.exec(`
 		bytes      INTEGER NOT NULL,
 		created_at INTEGER NOT NULL
 	);
+	-- One row per visitor (hashed IP) per post per UTC day; a post's views = its row count.
+	CREATE TABLE IF NOT EXISTS blog_views (
+		post_id INTEGER NOT NULL,
+		ip_hash TEXT NOT NULL,
+		day     INTEGER NOT NULL,   -- days since epoch, UTC
+		PRIMARY KEY (post_id, ip_hash, day)
+	) WITHOUT ROWID;
+	-- One heart per hashed IP per post.
+	CREATE TABLE IF NOT EXISTS blog_hearts (
+		post_id    INTEGER NOT NULL,
+		ip_hash    TEXT NOT NULL,
+		created_at INTEGER NOT NULL,
+		PRIMARY KEY (post_id, ip_hash)
+	) WITHOUT ROWID;
 	CREATE INDEX IF NOT EXISTS blog_posts_author ON blog_posts(author_id);
 	CREATE INDEX IF NOT EXISTS blog_sessions_author ON blog_sessions(author_id);
 `);
@@ -64,8 +78,8 @@ export type Post = {
 	updated_at: number;
 	published_at: number | null;
 };
-/** A post joined with who wrote it, for rendering. */
-export type PostView = Post & Pick<Author, "username" | "display_name" | "avatar_url">;
+/** A post joined with who wrote it and its counts, for rendering. */
+export type PostView = Post & Pick<Author, "username" | "display_name" | "avatar_url"> & { views: number; hearts: number };
 
 export const normUsername = (s: string) => s.trim().replace(/^@/, "").toLowerCase();
 
@@ -125,7 +139,9 @@ export const Sessions = {
 };
 
 const POST_VIEW = `
-	SELECT p.*, a.username, a.display_name, a.avatar_url
+	SELECT p.*, a.username, a.display_name, a.avatar_url,
+		(SELECT COUNT(*) FROM blog_views v WHERE v.post_id = p.id) AS views,
+		(SELECT COUNT(*) FROM blog_hearts h WHERE h.post_id = p.id) AS hearts
 	FROM blog_posts p JOIN blog_authors a ON a.id = p.author_id`;
 
 export const Posts = {
@@ -149,7 +165,11 @@ export const Posts = {
 	},
 	setStatus: (id: number, status: PostStatus) =>
 		db.query("UPDATE blog_posts SET status = ? WHERE id = ?").run(status, id),
-	remove: (id: number) => db.query("DELETE FROM blog_posts WHERE id = ?").run(id).changes > 0,
+	remove(id: number) {
+		db.query("DELETE FROM blog_views WHERE post_id = ?").run(id);
+		db.query("DELETE FROM blog_hearts WHERE post_id = ?").run(id);
+		return db.query("DELETE FROM blog_posts WHERE id = ?").run(id).changes > 0;
+	},
 	all: () => db.query<PostView, []>(`${POST_VIEW} ORDER BY p.id DESC`).all(),
 };
 
@@ -161,4 +181,23 @@ export const Media = {
 			.run(id, authorId, mime, bytes, Date.now()),
 	usedBytes: (authorId: number) =>
 		db.query<{ n: number | null }, [number]>("SELECT SUM(bytes) AS n FROM blog_media WHERE author_id = ?").get(authorId)!.n ?? 0,
+};
+
+const today = () => Math.floor(Date.now() / 86_400_000);
+
+/** Views and hearts are keyed by a salted hash of the visitor's IP, never the IP itself. */
+export const Reactions = {
+	/** Count a view, once per visitor per post per day. */
+	view: (postId: number, ipHash: string) =>
+		db.query("INSERT OR IGNORE INTO blog_views (post_id, ip_hash, day) VALUES (?, ?, ?)").run(postId, ipHash, today()),
+	hearted: (postId: number, ipHash: string) =>
+		!!db.query("SELECT 1 FROM blog_hearts WHERE post_id = ? AND ip_hash = ?").get(postId, ipHash),
+	/** Heart or un-heart. Returns whether it's hearted now and the new total. */
+	toggleHeart(postId: number, ipHash: string, want?: boolean): { hearted: boolean; hearts: number } {
+		const on = want ?? !Reactions.hearted(postId, ipHash);
+		if (on) db.query("INSERT OR IGNORE INTO blog_hearts (post_id, ip_hash, created_at) VALUES (?, ?, ?)").run(postId, ipHash, Date.now());
+		else db.query("DELETE FROM blog_hearts WHERE post_id = ? AND ip_hash = ?").run(postId, ipHash);
+		const hearts = db.query<{ n: number }, [number]>("SELECT COUNT(*) AS n FROM blog_hearts WHERE post_id = ?").get(postId)!.n;
+		return { hearted: on, hearts };
+	},
 };

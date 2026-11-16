@@ -18,12 +18,17 @@ const avatar = (a: { avatar_url: string | null; username: string }, size: number
 		? `<img class="avatar" src="${esc(a.avatar_url)}" width="${size}" height="${size}" alt="">`
 		: `<span class="avatar avatar-none" style="width:${size}px;height:${size}px">${esc(a.username[0]?.toUpperCase() ?? "?")}</span>`;
 
-const byline = (p: PostView, size = 24) => `
+const plural = (n: number, one: string) => `${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
+// U+FE0E asks for the plain text heart, not the emoji one.
+const HEART = "&#x2665;&#xFE0E;";
+
+const byline = (p: PostView, size = 24, counts = false) => `
 	<div class="byline">
 		<a href="/blog/author/${esc(p.username)}">${avatar(p, size)}<b>${esc(nameOf(p))}</b></a>
 		<span class="meta">${fmtDate(p.published_at ?? p.updated_at)}${
 			p.status === "draft" ? ` <span class="tag">draft</span>` : ""}${
-			p.published_at && p.updated_at - p.published_at > 3600_000 ? ` &middot; edited ${fmtDate(p.updated_at)}` : ""}</span>
+			p.published_at && p.updated_at - p.published_at > 3600_000 ? ` &middot; edited ${fmtDate(p.updated_at)}` : ""}${
+			counts && p.status === "published" ? ` &middot; ${plural(p.views, "view")} &middot; ${HEART} ${p.hearts}` : ""}</span>
 	</div>`;
 
 export const canEdit = (me: Author | null, p: { author_id: number }) => !!me && (me.id === p.author_id || !!me.is_admin);
@@ -77,7 +82,7 @@ const postList = (posts: PostView[], empty: string) =>
 		? posts.map(p => `
 	<article class="item">
 		<h2><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a></h2>
-		${byline(p, 20)}
+		${byline(p, 20, true)}
 		<p class="excerpt">${esc(excerpt(p.body))}</p>
 	</article>`).join("")
 		: `<p class="empty"><i>${empty}</i></p>`;
@@ -91,15 +96,26 @@ export function indexPage(me: Author | null, posts: PostView[], drafts: PostView
 	<div class="panel">${postList(posts, "nothing published yet.")}</div>`, me);
 }
 
-export function postPage(me: Author | null, p: PostView) {
+export function postPage(me: Author | null, p: PostView, hearted: boolean) {
 	const tools = canEdit(me, p) ? `<div class="tools"><a class="btn" href="/blog/${esc(p.slug)}/edit">edit</a></div>` : "";
+	// Works as a plain form; post.js swaps in the new count without a reload.
+	const reactions = p.status === "published" ? `
+		<div class="reactions" id="heart">
+			<form method="post" action="/blog/${esc(p.slug)}/heart" class="heart-form">
+				<input type="hidden" name="heart" value="${hearted ? "off" : "on"}">
+				<button class="btn btn-small heart${hearted ? " on" : ""}" type="submit" aria-pressed="${hearted}"
+					title="${hearted ? "take your heart back" : "heart this post"}"><span class="h">${HEART}</span><span class="n">${p.hearts}</span></button>
+			</form>
+			<span class="meta">${plural(p.views, "view")}</span>
+		</div>` : "";
 	return layout(`${p.title} - unixcore.sh blog`, `
-	<article class="panel">
+	<article class="panel" data-slug="${esc(p.slug)}">
 		<h2 class="title">${esc(p.title)}</h2>
 		${byline(p, 32)}
 		${tools}
 		<div class="prose">${renderMarkdown(p.body)}</div>
-	</article>`, me);
+		${reactions}
+	</article>`, me, { script: p.status === "published" ? "post.js" : undefined });
 }
 
 export function authorPage(me: Author | null, a: Author, posts: PostView[]) {

@@ -14,6 +14,10 @@ anything, but be safe for work have no hate speech, the usual
 
 yes
 
+## how do views and hearts work?
+
+anyone reading a post counts as one view per day, and can give it one heart (click again to take it back). both go by a scrambled version of your IP address, so the IP itself is never saved. your own posts don't count your views.
+
 ## markdown cheat sheet
 
 ```

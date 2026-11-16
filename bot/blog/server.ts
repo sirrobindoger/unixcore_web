@@ -10,15 +10,20 @@ import {
 } from "./auth";
 import { renderMarkdown } from "./markdown";
 import { announcePost } from "./notify";
-import { type Author, Authors, Media, type PostStatus, Posts } from "./store";
+import { type Author, Authors, Media, type PostStatus, Posts, Reactions } from "./store";
 import * as V from "./views";
 
 const STATIC_DIR = path.join(import.meta.dir, "..", "templates", "blog");
-const STATIC: Record<string, string> = { "blog.css": "text/css; charset=utf-8", "editor.js": "text/javascript; charset=utf-8" };
+const STATIC: Record<string, string> = { "blog.css": "text/css; charset=utf-8", "editor.js": "text/javascript; charset=utf-8",
+	"post.js": "text/javascript; charset=utf-8" };
 const LIMITS = { title: 140, body: 100_000 };
 // Words that can't be post slugs because they're routes.
 const RESERVED = new Set(["login", "logout", "new", "author", "media", "static", "api", "feed", "drafts", "edit", "faq"]);
 const SECURE = config.publicUrl.startsWith("https://");
+
+/** Views and hearts key on this, so the raw IP is never stored. */
+const ipHash = (ip: string) =>
+	new Bun.CryptoHasher("sha256").update(`${config.guestbook.ipSalt}:blog:${ip}`).digest("hex").slice(0, 16);
 
 // Pages: no inline script, media from anywhere (people embed remote images), forms only to us.
 const PAGE_CSP = "default-src 'self'; img-src * data:; media-src *; style-src 'self' 'unsafe-inline'; script-src 'self'; " +
@@ -250,7 +255,24 @@ async function route(c: Ctx): Promise<Response> {
 		const post = Posts.bySlug(a);
 		// Drafts are only visible to whoever can edit them.
 		if (!post || (post.status === "draft" && !V.canEdit(me, post))) return notFound(me);
-		if (!b && GET) return html(V.postPage(me, post));
+		if (!b && GET) return html(V.postPage(me, post, c.ip !== "unknown" && Reactions.hearted(post.id, ipHash(c.ip))));
+
+		// Counted from post.js after the page loads, so crawlers that don't run scripts don't count.
+		// Writers reading their own post don't count either.
+		if (b === "view" && POST) {
+			if (post.status === "published" && c.ip !== "unknown" && me?.id !== post.author_id)
+				Reactions.view(post.id, ipHash(c.ip));
+			return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+		}
+		// One heart per IP. The form says which way ("on"/"off") so a double submit can't flip it back.
+		if (b === "heart" && POST) {
+			if (post.status !== "published" || c.ip === "unknown") return json({ error: "can't heart this." }, 400);
+			const want = String((await req.formData().catch(() => null))?.get("heart") ?? "");
+			const r = Reactions.toggleHeart(post.id, ipHash(c.ip), want === "on" ? true : want === "off" ? false : undefined);
+			if (req.headers.get("accept")?.includes("application/json")) return json(r);
+			return redirect(`/blog/${post.slug}#heart`);
+		}
+
 		if (!V.canEdit(me, post)) return msg(me, "not yours", "only the writer can change this post.", 403);
 		if (b === "edit" && GET)
 			return html(V.editorPage(me!, { slug: post.slug, status: post.status }, post, Media.usedBytes(me!.id)));

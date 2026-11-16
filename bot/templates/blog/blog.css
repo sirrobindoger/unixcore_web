@@ -95,6 +95,14 @@ nav form { margin: 0; }
 .faq h2 { font-size: 18px; margin-top: 1.6em; }
 article .prose { margin-top: 24px; padding-top: 20px; border-top: 1px solid #262626; }
 
+/* heart + view count under a post */
+.reactions { display: flex; align-items: center; gap: 14px; margin-top: 24px; padding-top: 16px; border-top: 1px solid #262626; }
+.heart-form { margin: 0; }
+.heart { gap: 6px; }
+.heart .h { font-size: 15px; color: #404040; }
+.heart.on .h { color: #b0103a; text-shadow: none; }
+.heart .n { min-width: 1ch; }
+
 .author { display: flex; align-items: center; gap: 16px; }
 .author h2 { margin: 0; font: bold 24px/1.2 Verdana, Tahoma, "DejaVu Sans", sans-serif; letter-spacing: -0.03em; }
 .author .meta { margin: 4px 0 0; }
