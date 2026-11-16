@@ -4,7 +4,7 @@ import path from "node:path";
 import { config } from "./config";
 
 fs.mkdirSync(path.dirname(config.dbPath), { recursive: true });
-const db = new Database(config.dbPath, { create: true });
+export const db = new Database(config.dbPath, { create: true });
 db.exec("PRAGMA journal_mode = WAL");
 db.exec(`
 	CREATE TABLE IF NOT EXISTS sites (

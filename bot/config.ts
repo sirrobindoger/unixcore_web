@@ -51,6 +51,17 @@ export const config = {
 		ipSalt: opt("GUESTBOOK_IP_SALT", "unixcore"),
 	},
 
+	// Blog (bot/blog/): Caddy proxies /blog to this server. Writers sign in with a
+	// code the bot DMs them; who may sign in is the blog_authors table.
+	blog: {
+		host: opt("BLOG_HOST", "127.0.0.1"),
+		port: Number(opt("BLOG_PORT", "8091")),
+		mediaDir: abs(opt("BLOG_MEDIA_DIR", "data/blog-media")),
+		maxUploadBytes: Number(opt("BLOG_MAX_UPLOAD_MB", "25")) * 1024 * 1024,
+		quotaBytes: Number(opt("BLOG_QUOTA_MB", "300")) * 1024 * 1024,
+		sessionDays: Number(opt("BLOG_SESSION_DAYS", "7")),
+	},
+
 	// Discord <-> IRC bridge (bot/irc.ts). Off unless IRC_BRIDGES (or the older
 	// IRC_DISCORD_CHANNEL + IRC_CHANNEL pair) is set.
 	// Needs the Message Content intent turned on for the bot in the Developer Portal.

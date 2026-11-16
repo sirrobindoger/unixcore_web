@@ -16,6 +16,11 @@
 	@guestbook path /guestbook /guestbook/ /guestbook/latest
 	reverse_proxy @guestbook 127.0.0.1:8090
 
+	# Blog: served by the bot process (bot/blog/server.ts) on localhost. Uploads go
+	# through here too (up to BLOG_MAX_UPLOAD_MB).
+	@blog path /blog /blog/*
+	reverse_proxy @blog 127.0.0.1:8091
+
 	# never serve dotfiles (.DS_Store, .htaccess-alikes, etc.)
 	@dot path */.*
 	error @dot 404

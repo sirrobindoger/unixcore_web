@@ -21,6 +21,15 @@
         "cd /Users/sbox/Documents/unixcore_web && SITES_DIR=/Users/sbox/Documents/unixcore_web/sites exec caddy run --config infra/Caddyfile.local --adapter caddyfile"
       ],
       "port": 8000
+    },
+    {
+      "name": "blog-preview",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/sbox/Documents/unixcore_web/bot && exec bun ../scripts/blog-preview.ts"
+      ],
+      "port": 8099
     }
   ]
 }

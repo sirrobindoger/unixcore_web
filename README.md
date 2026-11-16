@@ -94,6 +94,44 @@ what you want locally and not what you want in production.
 Mods: `/site guestbook list` · `/site guestbook delete <id>` ·
 `/site guestbook purge <id>` (drops every entry from that entry's IP).
 
+## Blog
+
+`/blog` is a blog anyone can read and only whitelisted writers can post to. `bot/blog/server.ts` runs inside the bot
+process on `127.0.0.1:8091` (Caddy proxies `/blog` and everything under it) because
+sign-in goes through Discord:
+
+- **Sign in:** a writer types their Discord username at `/blog/login`, the bot DMs
+  them a 6-digit code (10 minutes, 5 tries), and they get a session cookie for 7 days
+  (`BLOG_SESSION_DAYS`). Only usernames on the writer list get a code. The first
+  sign-in binds the Discord ID, so a username someone later gives up can't be reused
+  to get in. Writers need DMs from server members turned on.
+- **Writing:** markdown, with write/preview tabs. Images, video and audio upload by
+  button, drag-and-drop or paste (25 MB each, 300 MB per writer); files are checked by
+  their first bytes, not their names, and saved under `data/blog-media/` with random
+  names. `![caption](file.mp4)` becomes a video player, `.mp3` etc. an audio player.
+  Raw HTML in a post shows as text, links only take http(s)/mailto/same-site URLs,
+  and the pages send a CSP with no inline script.
+- **Posts** are drafts until published and live at `/blog/<slug>` (the slug comes from
+  the first title and doesn't change). Each shows the writer's Discord name and avatar,
+  refreshed every time they sign in. Writers edit and delete their own; admins can edit
+  anyone's.
+- **Readers** don't sign in. Published posts and author pages are public; drafts,
+  the editor and uploads need a writer session. Logged-out visitors see a line on the
+  index inviting them to ask to write.
+
+Writer list, from your machine (runs `bot/blog-admin.ts` on the VPS as the bot's user):
+
+```bash
+scripts/blog.sh allow <discord username>     # add (or restore) a writer; add "admin" to make them one
+scripts/blog.sh revoke <discord username>    # remove access, sign them out everywhere; posts stay up
+scripts/blog.sh list
+scripts/blog.sh posts [username]
+scripts/blog.sh unpublish <slug>             # back to draft
+scripts/blog.sh delete-post <slug>
+```
+
+Mods can also do `/blog allow @user`, `/blog revoke @user`, `/blog list` in Discord.
+
 ## IRC
 
 An Ergo IRC server runs on the VPS at **irc.unixcore.sh:6697**, TLS only, using

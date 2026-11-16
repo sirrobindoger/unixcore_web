@@ -9,6 +9,7 @@ import {
 } from "discord.js";
 import { config } from "./config";
 import { Menus } from "./db";
+import { startBlog } from "./blog/server";
 import { startGuestbook } from "./guestbook";
 import { startIrcBridge } from "./irc";
 import { sftpgo } from "./sftpgo";
@@ -148,8 +149,10 @@ Bot.once(Events.ClientReady, async client => {
 
 Bot.on(Events.InteractionCreate, onInteraction);
 
-// The guestbook doesn't need Discord, so it comes up before we log in.
+// The guestbook doesn't need Discord, so it comes up before we log in. The blog
+// does (sign-in codes are DMs) but says so itself until the client is ready.
 startGuestbook();
+startBlog(Bot);
 
 // SFTPGo usually comes up a beat after us under dev.sh.
 for (let i = 0; i < 30 && !(await sftpgo.healthy()); i++) await Bun.sleep(1000);

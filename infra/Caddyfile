@@ -49,6 +49,13 @@
 		header_up X-Forwarded-For {client_ip}
 	}
 
+	# Blog: served by the bot process (bot/blog/server.ts) on localhost. Uploads go
+	# through here too (up to BLOG_MAX_UPLOAD_MB).
+	@blog path /blog /blog/*
+	reverse_proxy @blog 127.0.0.1:8091 {
+		header_up X-Forwarded-For {client_ip}
+	}
+
 	# Without a Cache-Control, Cloudflare keeps images/css/js at its edge for 2 hours,
 	# so a file someone re-uploads would stay stale. A minute keeps edits showing up
 	# quickly. `?` leaves alone anything that sets its own.
