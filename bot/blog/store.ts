@@ -69,6 +69,13 @@ export type PostView = Post & Pick<Author, "username" | "display_name" | "avatar
 
 export const normUsername = (s: string) => s.trim().replace(/^@/, "").toLowerCase();
 
+/**
+ * The display name, or null when it's only blank-looking characters (people use Hangul
+ * fillers, braille blanks, unassigned code points...), so pages fall back to the username.
+ */
+const BLANK = /[\s\p{Cf}\p{Cn}\p{Cc}ᅟᅠㅤﾠ⠀]/gu;
+export const visibleName = (s: string) => (s.replace(BLANK, "") ? s.trim() : null);
+
 export const Authors = {
 	all: () => db.query<Author, []>("SELECT * FROM blog_authors ORDER BY added_at").all(),
 	get: (id: number) => db.query<Author, [number]>("SELECT * FROM blog_authors WHERE id = ?").get(id),
@@ -99,7 +106,7 @@ export const Authors = {
 	/** After a successful sign-in: bind the Discord ID and refresh name/avatar. */
 	refreshProfile: (id: number, p: { discordId: string; username: string; displayName: string; avatarUrl: string }) =>
 		db.query("UPDATE blog_authors SET discord_id = ?, username = ?, display_name = ?, avatar_url = ? WHERE id = ?")
-			.run(p.discordId, normUsername(p.username), p.displayName, p.avatarUrl, id),
+			.run(p.discordId, normUsername(p.username), visibleName(p.displayName), p.avatarUrl, id),
 };
 
 export const Sessions = {
