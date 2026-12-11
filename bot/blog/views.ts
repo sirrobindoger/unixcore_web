@@ -45,6 +45,9 @@ export function layout(title: string, body: string, me: Author | null, opts: { s
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
+<link rel="icon" href="/_hub/favicon.ico" sizes="any">
+<link rel="icon" href="/_hub/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/_hub/apple-touch-icon.png">
 <link rel="stylesheet" href="/blog/static/blog.css?v=${V}">
 ${opts.script ? `<script src="/blog/static/${opts.script}?v=${V}" defer></script>` : ""}
 </head>
