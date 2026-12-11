@@ -171,9 +171,11 @@
 	.latest ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 20px; }
 	.latest li { min-width: 0; }
 	.latest li a { display: block; text-decoration: none; }
-	.latest .t { display: block; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.latest .top { display: flex; align-items: baseline; gap: 8px; }
+	.latest .t { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.latest .h { flex: none; font-size: 12px; color: #e0305a; }
 	.latest li a:hover .t { text-decoration: underline; }
-	.latest .m { display: block; margin-top: 2px; font-size: 12px; color: #808080; }
+	.latest .m { display: block; margin-top: 2px; font-size: 12px; color: #808080; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.latest .x { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 4px; font-size: 12px; color: #b0b0b0; }
 
 	footer {
@@ -328,7 +330,10 @@
 			const date = ms => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 			box.querySelector("ol").append(...posts.map(p => {
 				const a = Object.assign(document.createElement("a"), { href: "/blog/" + encodeURIComponent(p.slug) });
-				a.append(el("span", "t", p.title), el("span", "m", `${p.author} \u00b7 ${date(p.date)}`), el("span", "x", p.excerpt));
+				// title on the left, heart count pinned right so a long title can't push it out (\ufe0e: text heart, not the emoji)
+				const top = el("span", "top", "");
+				top.append(el("span", "t", p.title), el("span", "h", `\u2665\ufe0e ${p.hearts ?? 0}`));
+				a.append(top, el("span", "m", `${p.author} \u00b7 ${date(p.date)}`), el("span", "x", p.excerpt));
 				const li = document.createElement("li");
 				li.append(a);
 				return li;
