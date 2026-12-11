@@ -8,7 +8,7 @@ import { config } from "../config";
 import {
 	AuthError, PENDING_COOKIE, SESSION_COOKIE, currentAuthor, pendingExists, sendCode, sessionTtlMs, signOut, verifyCode,
 } from "./auth";
-import { renderMarkdown } from "./markdown";
+import { excerpt, renderMarkdown } from "./markdown";
 import { announcePost } from "./notify";
 import { type Author, Authors, Media, type PostStatus, Posts, Reactions } from "./store";
 import * as V from "./views";
@@ -218,6 +218,17 @@ async function route(c: Ctx): Promise<Response> {
 	if (a === "logout" && POST) {
 		signOut(c.cookies[SESSION_COOKIE]);
 		return redirect("/blog", [setCookie(SESSION_COOKIE, "", 0)]);
+	}
+
+	// newest few published posts, for the "latest from the blog" panel on the hub page
+	if (a === "api" && b === "latest" && !d && GET) {
+		const posts = Posts.published(3).map(p => ({
+			slug: p.slug, title: p.title, author: p.display_name || p.username,
+			date: p.published_at, excerpt: excerpt(p.body, 140), hearts: p.hearts,
+		}));
+		return new Response(JSON.stringify({ posts }), {
+			headers: { "content-type": "application/json", "cache-control": "public, max-age=60" },
+		});
 	}
 
 	// writer-only API
