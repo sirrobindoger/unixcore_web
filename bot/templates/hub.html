@@ -77,7 +77,8 @@
 	/* the script shrinks .big's text when a name is too long for the panel; the height stays put so nothing jumps */
 	.ny .big { display: flex; align-items: center; justify-content: center; height: 62px; overflow: hidden; color: #ffc83d; font: bold 46px/1 Verdana, Tahoma, "DejaVu Sans", sans-serif; letter-spacing: -0.04em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.ny .big img { height: 0.74em; width: auto; margin-right: 0.32em; vertical-align: -0.04em; } /* em, so it shrinks with the text */
-	.ny .big img:not([src$="/np.png"]) { outline: 1px solid #6b6b6b; } /* so black stripes (germany, egypt) don't vanish into the panel; nepal isn't a rectangle */
+	.ny .big img:not([src$="/np.png"], [src$="/earth.png"]) { outline: 1px solid #6b6b6b; } /* so black stripes (germany, egypt) don't vanish into the panel; nepal and the earth aren't rectangles */
+	.ny .world img { height: 1.15em; vertical-align: -0.24em; }
 	.ny .big img[hidden] { display: none; }
 	.ny .big.swap > span { animation: ny-swap .3s steps(5); }
 	@keyframes ny-swap { from { transform: translateY(60px); } }
@@ -253,6 +254,11 @@
 		.list hr { margin: 8px 0; }
 		.ny { padding: 12px 58px 4px 8px; box-shadow: 3px 3px 0 #000; }
 		.ny .big { height: 46px; font-size: 34px; }
+		/* the message to the whole world goes on two lines (its nbsps leave one place to break) */
+		.ny .world { font-size: 20px; line-height: 1.1; }
+		.ny .world > span { display: flex; align-items: center; }
+		.ny .world b { width: min-content; white-space: normal; text-align: left; }
+		.ny .world img { height: 2em; }
 		.ball { right: 8px; bottom: 5px; width: 45px; height: 68px; }
 		.stack { gap: 14px; }
 		.claim { gap: 10px; padding: 10px 12px; box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #dfdfdf, 3px 3px 0 #000; }
@@ -496,6 +502,7 @@
 			if (name.textContent === text) return;
 			const refit = name.textContent.length !== text.length || swap;
 			name.textContent = text;
+			big.classList.toggle("world", code === "earth");
 			// stays hidden until it loads, so a missing flag never shows a broken image
 			flag.hidden = true;
 			if (code) flag.src = src(code); else flag.removeAttribute("src");
@@ -545,8 +552,8 @@
 				put(say, "new years begins in..");
 				show(left(midnight(0) - Date.now()), false);
 			} else if (i === ZONES.length - 1 && Date.now() >= midnight(i) + 3600000) {
-				put(say, "that's every time zone");
-				show("HAPPY " + nyYear + " EVERYONE", true);
+				put(say, "HAPPY NEW YEARS TO");
+				show("THE\u00a0WORLD\u00a0AND EVERYONE\u00a0IN\u00a0IT", true, "earth");
 			} else {
 				const places = ZONES[i].slice(1);
 				put(say, "HAPPY NEW YEARS TO");
