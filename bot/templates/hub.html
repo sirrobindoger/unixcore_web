@@ -8,8 +8,12 @@
 <link rel="icon" href="/_hub/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/_hub/apple-touch-icon.png">
 <script>
-	// holiday mode (Dec 1 - Jan 6, visitor's local date): santa hat on the mascot + snow. Styles/script below key off html.holiday
-	{ const d = new Date(), m = d.getMonth(); if (m === 11 || (m === 0 && d.getDate() <= 6)) document.documentElement.classList.add("holiday"); }
+	// holiday mode, by the visitor's local date. Styles/script below key off these classes on <html>:
+	//   holiday (Dec 1 - Jan 6): snow   xmas (Dec 1 - 25): santa hat on the mascot   newyear (Dec 26 - Jan 6): new years panel, fireworks
+	{
+		const d = new Date(Date.now()), m = d.getMonth(), day = d.getDate(), c = document.documentElement.classList;
+		if (m === 11 || (m === 0 && day <= 6)) c.add("holiday", m === 11 && day <= 25 ? "xmas" : "newyear");
+	}
 </script>
 <style>
 	* { box-sizing: border-box; }
@@ -57,10 +61,32 @@
 	h1 img { display: block; height: 1.35em; width: auto; }
 	/* santa hat: drawn in the png's own coordinates (386x259), extended 150 units above its top edge */
 	.hat { display: none; position: absolute; left: 0; top: calc(-150 / 259 * 100%); width: 100%; height: calc(200 / 259 * 100%); overflow: visible; pointer-events: none; }
-	.holiday .hat { display: block; }
+	.xmas .hat { display: block; }
 
 	/* falling snow, drawn by the script at the bottom; clicks go straight through it */
 	#snow { position: fixed; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
+
+	/* fireworks reuse the snow canvas but go off behind the page, so they never cover text */
+	#snow.behind { z-index: 0; }
+
+	/* new years panel above the logo box: black, like the blog panel under it */
+	.ny { display: none; position: relative; padding: 16px 96px 8px; text-align: center; background: #000; border: 1px solid #fff; box-shadow: 4px 4px 0 #000; }
+	.newyear .ny { display: block; }
+	.ny p { margin: 0; }
+	.ny .say { font: bold 14px/1.2 Verdana, Tahoma, "DejaVu Sans", sans-serif; letter-spacing: -0.02em; }
+	/* the script shrinks .big's text when a name is too long for the panel; the height stays put so nothing jumps */
+	.ny .big { display: flex; align-items: center; justify-content: center; height: 62px; overflow: hidden; color: #ffc83d; font: bold 46px/1 Verdana, Tahoma, "DejaVu Sans", sans-serif; letter-spacing: -0.04em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+	.ny .big img { height: 0.74em; width: auto; margin-right: 0.32em; vertical-align: -0.04em; } /* em, so it shrinks with the text */
+	.ny .big img:not([src$="/np.png"]) { outline: 1px solid #6b6b6b; } /* so black stripes (germany, egypt) don't vanish into the panel; nepal isn't a rectangle */
+	.ny .big img[hidden] { display: none; }
+	.ny .big.swap > span { animation: ny-swap .3s steps(5); }
+	@keyframes ny-swap { from { transform: translateY(60px); } }
+	/* the times square ball, on its pole at the right end of the panel; dark until it's raised, year sign lit once it lands */
+	.ball { position: absolute; right: 24px; bottom: 6px; width: 56px; height: 84px; overflow: visible; }
+	.ball text { font: bold 17px/1 Verdana, Tahoma, "DejaVu Sans", sans-serif; letter-spacing: -0.04em; text-anchor: middle; fill: #4a4a4a; }
+	.ball.landed text { fill: #ffc83d; }
+	.ball.lit .orb { filter: drop-shadow(0 0 4px #9fd0ff); }
+	@media (prefers-reduced-motion: reduce) { .ny .big.swap > span { animation: none; } }
 
 	/* z-index: the open site list / irc panel must cover the claim bar and blog panel under the box */
 	.nav { position: relative; z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
@@ -202,6 +228,9 @@
 		.list ul { columns: 3; column-gap: 10px; }
 		.list a { padding: 2px 0; }
 		.list hr { margin: 8px 0; }
+		.ny { padding: 12px 58px 4px 8px; box-shadow: 3px 3px 0 #000; }
+		.ny .big { height: 46px; font-size: 34px; }
+		.ball { right: 8px; bottom: 5px; width: 45px; height: 68px; }
 		.stack { gap: 14px; }
 		.claim { gap: 10px; padding: 10px 12px; box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #dfdfdf, 3px 3px 0 #000; }
 		.claim .free { font-size: 11px; padding: 5px 6px; }
@@ -217,6 +246,17 @@
 
 <main>
 <div class="stack">
+<div class="ny" id="ny">
+	<p class="say"></p>
+	<p class="big"><span><img alt="" hidden><b></b></span></p>
+	<svg class="ball" id="ball" viewBox="0 0 56 84" role="img" aria-label="the times square ball">
+		<title>the times square ball, live</title>
+		<path fill="#8a8a8a" d="M27 0h2v68h-2z"/><path fill="#c0c0c0" d="M20 66h16v2h-16z"/>
+		<g class="orb"></g>
+		<text x="28" y="83"></text>
+	</svg>
+</div>
+
 <div class="box">
 	<h1>unixcore.sh<span class="mascot"><img src="/_hub/asya.png" width="386" height="259" alt=""><svg class="hat" viewBox="0 -150 386 200" aria-hidden="true">
 		<g stroke="#000" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
@@ -358,9 +398,144 @@
 		})
 		.catch(() => {});
 
-	// snow: little square flakes that drift down and sway; off outside holiday mode and for prefers-reduced-motion
+	// new years: counts down to the first midnight on earth, then follows midnight west one time zone at a time,
+	// cycling through the places in the zone it just reached. [minutes ahead of UTC on jan 1, ..."flag place"]
+	// flag = a file in /_hub/flags: country code, or us-xx for a state
+	const ZONES = [
+		[840, "ki kiritimati"],
+		[825, "nz chatham islands"],
+		[780, "nz new zealand", "ws samoa", "to tonga"],
+		[720, "fj fiji", "tv tuvalu", "mh marshall islands"],
+		[660, "au sydney", "au melbourne", "sb solomon islands", "nc new caledonia"],
+		[630, "au adelaide"],
+		[600, "au brisbane", "pg papua new guinea", "gu guam", "ru vladivostok"],
+		[570, "au darwin"],
+		[540, "jp japan", "kr south korea", "kp north korea", "pw palau"],
+		[525, "au eucla, australia"],
+		[480, "cn china", "ph philippines", "tw taiwan", "sg singapore", "my malaysia", "au perth"],
+		[420, "vn vietnam", "th thailand", "kh cambodia", "la laos", "id jakarta"],
+		[390, "mm myanmar"],
+		[360, "bd bangladesh", "bt bhutan", "kg kyrgyzstan"],
+		[345, "np nepal"],
+		[330, "in india", "lk sri lanka"],
+		[300, "pk pakistan", "kz kazakhstan", "uz uzbekistan", "mv maldives"],
+		[270, "af afghanistan"],
+		[240, "ae dubai", "ge georgia", "am armenia", "az azerbaijan"],
+		[210, "ir iran"],
+		[180, "tr turkey", "sa saudi arabia", "ru moscow", "ke kenya", "iq iraq", "et ethiopia"],
+		[120, "ua ukraine", "fi finland", "gr greece", "eg egypt", "ro romania", "za south africa"],
+		[60, "de germany", "fr france", "pl poland", "it italy", "es spain", "se sweden", "ng nigeria"],
+		[0, "gb the uk", "ie ireland", "pt portugal", "is iceland", "gh ghana"],
+		[-60, "cv cape verde", "pt the azores"],
+		[-120, "gl nuuk, greenland"],
+		[-180, "br brazil", "ar argentina", "cl chile", "uy uruguay"],
+		[-210, "ca newfoundland"],
+		[-240, "pr puerto rico", "ca nova scotia", "ve venezuela", "bo bolivia"],
+		[-300, "us-ny new york", "ca toronto", "us-fl florida", "co colombia", "pe peru", "jm jamaica"],
+		[-360, "us-tx texas", "us-il chicago", "mx mexico city", "us-la new orleans", "gt guatemala"],
+		[-420, "us-co denver", "us-az arizona", "us-ut utah", "us-nm new mexico"],
+		[-480, "us-ca los angeles", "us-wa seattle", "us-nv las vegas", "mx tijuana"],
+		[-540, "us-ak alaska"],
+		[-570, "pf marquesas islands"],
+		[-600, "us-hi hawaii", "pf tahiti"],
+		[-660, "as american samoa", "nu niue"],
+		[-720, "us baker island"], // nobody lives there, but it's the last midnight on the planet
+	];
+	// the new year being celebrated: next january in december, this january otherwise
+	const nyYear = (d => d.getFullYear() + (d.getMonth() === 11 ? 1 : 0))(new Date(Date.now()));
+	const midnight = i => Date.UTC(nyYear, 0, 1) - ZONES[i][0] * 60000;
+	const reached = () => { let i = -1; while (i + 1 < ZONES.length && Date.now() >= midnight(i + 1)) i++; return i; }; // -1: nobody yet
+	const newyear = document.documentElement.classList.contains("newyear");
+	let fireworksBurst = () => {}; // set by the canvas code below
+
+	if (newyear) {
+		const [say, big] = document.getElementById("ny").children, word = big.firstElementChild, [flag, name] = word.children;
+		const two = n => String(n).padStart(2, "0");
+		const left = ms => {
+			const s = Math.max(0, Math.ceil(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24;
+			return (d ? d + "d " : "") + (d || h ? two(h) + ":" : "") + two(Math.floor(s / 60) % 60) + ":" + two(s % 60);
+		};
+		const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+		// shrink the big line until it fits
+		const fitBig = () => {
+			big.style.fontSize = "";
+			const room = big.clientWidth, need = word.offsetWidth;
+			if (need > room) big.style.fontSize = Math.floor(parseFloat(getComputedStyle(big).fontSize) * room / need) + "px";
+		};
+		const src = code => `/_hub/flags/${code}.png`;
+		flag.onload = () => { flag.hidden = false; fitBig(); };
+		const show = (text, swap, code = "") => {
+			if (name.textContent === text) return;
+			const refit = name.textContent.length !== text.length || swap;
+			name.textContent = text;
+			// stays hidden until it loads, so a missing flag never shows a broken image
+			flag.hidden = true;
+			if (code) flag.src = src(code); else flag.removeAttribute("src");
+			if (refit) fitBig();
+			big.classList.remove("swap");
+			if (swap) { void big.offsetWidth; big.classList.add("swap"); }
+		};
+		// the times square ball, on new york time like the real one: goes up at 6pm on dec 31, starts down at 11:59pm,
+		// lands at midnight. Drawn as a disc of 3px squares that twinkle while it's lit
+		const ball = document.getElementById("ball"), orb = ball.querySelector(".orb"), cells = [];
+		const nyc = Date.UTC(nyYear, 0, 1, 5), BALL_TOP = 0, BALL_REST = 39, MIN = 60000; // y of the ball's top edge
+		const LIT = ["#fff", "#fff", "#dff0ff", "#9fd0ff", "#ffc83d", "#ff9ae0", "#7fb8ff"], DARK = ["#3a3a44", "#4a4a56", "#2c2c34"];
+		const pick = a => a[Math.floor(Math.random() * a.length)];
+		for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
+			if (Math.hypot(x - 4, y - 4) > 4.4) continue;
+			const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+			for (const [k, v] of Object.entries({ x: 14.5 + x * 3, y: y * 3, width: 3, height: 3 })) r.setAttribute(k, v);
+			cells.push(r);
+		}
+		orb.append(...cells);
+		ball.querySelector("text").textContent = nyYear;
+		const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		let wasLit = null;
+		const moveBall = () => {
+			const t = Date.now() - nyc, part = n => Math.min(1, Math.max(0, n));
+			// 0 at the bottom, 1 at the top; a minute to go up, a minute to come down
+			const up = t < -MIN ? part((t + 360 * MIN) / MIN) : part(-t / MIN);
+			const lit = t >= -360 * MIN;
+			orb.setAttribute("transform", `translate(0 ${(BALL_REST + (BALL_TOP - BALL_REST) * up).toFixed(2)})`);
+			ball.classList.toggle("lit", lit);
+			ball.classList.toggle("landed", t >= 0);
+			if (lit !== wasLit) { wasLit = lit; for (const c of cells) c.setAttribute("fill", pick(lit ? LIT : DARK)); }
+			else if (lit && !still) for (let i = 0; i < 9; i++) pick(cells).setAttribute("fill", pick(LIT));
+		};
+
+		const PLACE_MS = 4000; // how long each place stays up
+		let zone = null, since = 0;
+		const tick = () => {
+			moveBall();
+			const i = reached();
+			if (i !== zone) {
+				if (zone !== null) fireworksBurst(); // midnight just hit somewhere while the page was open
+				zone = i; since = performance.now();
+				if (i >= 0) for (const p of ZONES[i].slice(1)) new Image().src = src(p.split(" ")[0]); // so they're ready when their turn comes
+			}
+			if (i < 0) {
+				put(say, "new years begins in..");
+				show(left(midnight(0) - Date.now()), false);
+			} else if (i === ZONES.length - 1 && Date.now() >= midnight(i) + 3600000) {
+				put(say, "that's every time zone");
+				show("HAPPY " + nyYear + " EVERYONE", true);
+			} else {
+				const places = ZONES[i].slice(1);
+				put(say, "HAPPY NEW YEARS TO");
+				const [code, ...place] = places[Math.floor((performance.now() - since) / PLACE_MS) % places.length].split(" ");
+				show(place.join(" ").toUpperCase(), true, code);
+			}
+		};
+		tick();
+		setInterval(tick, 250);
+		addEventListener("resize", fitBig);
+	}
+
+	// snow: little square flakes that drift down and sway. In new years mode it turns into fireworks once the first
+	// midnight hits. Off outside holiday mode and for prefers-reduced-motion
 	if (document.documentElement.classList.contains("holiday") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
 		const c = document.getElementById("snow"), g = c.getContext("2d");
+		const party = () => newyear && reached() >= 0;
 		let w = 0, h = 0, dpr = 1;
 		const flakes = [];
 		const flake = anywhere => ({
@@ -370,6 +545,60 @@
 			a: Math.random() * 6.28, sway: 0.6 + Math.random() * 1.4,
 			o: 0.45 + Math.random() * 0.5,
 		});
+		const snow = dt => {
+			g.fillStyle = "#fff";
+			for (const f of flakes) {
+				f.y += f.v * f.s / 2.5 * dt;
+				f.a += f.sway * dt;
+				f.x += Math.sin(f.a) * 14 * dt;
+				if (f.y > h) Object.assign(f, flake(false));
+				if (f.x < -4) f.x += w + 8; else if (f.x > w + 4) f.x -= w + 8;
+				g.globalAlpha = f.o;
+				g.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
+			}
+		};
+
+		// fireworks: a rocket climbs, then pops into square sparks that slow down, fall and fade
+		const COLORS = ["#ffc83d", "#ff4d4d", "#5fe08a", "#6fb7ff", "#ff7ad9", "#fff"];
+		const rockets = [], sparks = [];
+		let wait = 0;
+		const launch = () => {
+			const top = h * (0.08 + Math.random() * 0.4), up = Math.sqrt(2 * 420 * (h - top)); // speed that runs out right at `top`
+			rockets.push({ x: w * (0.04 + Math.random() * 0.92), y: h, vx: (Math.random() - 0.5) * 60, vy: -up, c: COLORS[Math.floor(Math.random() * COLORS.length)] });
+		};
+		const pop = r => {
+			const n = 44 + Math.floor(Math.random() * 30), power = 130 + Math.random() * 130, ring = Math.random() < 0.3;
+			for (let i = 0; i < n; i++) {
+				const a = i / n * 6.283 + Math.random() * 0.1, v = power * (ring ? 1 : Math.sqrt(Math.random()));
+				const life = 1.1 + Math.random() * 0.8;
+				sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: Math.random() < 0.15 ? "#fff" : r.c, life, full: life });
+			}
+		};
+		const dot = (x, y, s, o) => { g.globalAlpha = o; g.fillRect(Math.round(x), Math.round(y), s, s); };
+		const fireworks = dt => {
+			wait -= dt;
+			if (wait <= 0) { launch(); wait = 0.5 + Math.random() * 1.1; }
+			for (let i = rockets.length; i--;) {
+				const r = rockets[i];
+				r.vy += 420 * dt; r.x += r.vx * dt; r.y += r.vy * dt;
+				g.fillStyle = r.c;
+				for (let k = 0; k < 4; k++) dot(r.x - r.vx * k * 0.02, r.y - r.vy * k * 0.02, 3, 0.9 - k * 0.22);
+				if (r.vy > -40) { pop(r); rockets.splice(i, 1); }
+			}
+			for (let i = sparks.length; i--;) {
+				const p = sparks[i];
+				if ((p.life -= dt) <= 0) { sparks[i] = sparks[sparks.length - 1]; sparks.pop(); continue; }
+				const drag = Math.exp(-1.5 * dt);
+				p.vx *= drag; p.vy = p.vy * drag + 90 * dt;
+				p.x += p.vx * dt; p.y += p.vy * dt;
+				const o = Math.min(1, p.life / p.full * 1.6);
+				g.fillStyle = p.c;
+				dot(p.x - p.vx * 0.06, p.y - p.vy * 0.06, 2, o * 0.35);
+				dot(p.x, p.y, 3, o);
+			}
+		};
+		fireworksBurst = () => { for (let i = 0; i < 7; i++) setTimeout(launch, i * 160); };
+
 		const size = () => {
 			dpr = Math.min(devicePixelRatio || 1, 2);
 			w = innerWidth; h = innerHeight;
@@ -383,16 +612,9 @@
 			const dt = Math.min(0.05, (t - last) / 1000); last = t;
 			g.setTransform(dpr, 0, 0, dpr, 0, 0);
 			g.clearRect(0, 0, w, h);
-			g.fillStyle = "#fff";
-			for (const f of flakes) {
-				f.y += f.v * f.s / 2.5 * dt;
-				f.a += f.sway * dt;
-				f.x += Math.sin(f.a) * 14 * dt;
-				if (f.y > h) Object.assign(f, flake(false));
-				if (f.x < -4) f.x += w + 8; else if (f.x > w + 4) f.x -= w + 8;
-				g.globalAlpha = f.o;
-				g.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
-			}
+			const p = party();
+			c.classList.toggle("behind", p);
+			(p ? fireworks : snow)(dt);
 			requestAnimationFrame(tick);
 		};
 		size();
