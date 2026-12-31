@@ -1,5 +1,5 @@
-// New year's posts: as midnight reaches each big region, one line in NEWYEAR_CHANNEL. Goes with the countdown on the hub
-// (templates/hub.html), but only the major stops, so it stays around one post an hour at most. Off while NEWYEAR_CHANNEL is blank.
+// New year's posts: one line in NEWYEAR_CHANNEL each time midnight reaches a new time zone. Same zones and places as the
+// countdown on the hub (ZONES in templates/hub.html), so change both together. Off while NEWYEAR_CHANNEL is blank.
 import { type Client, Events, MessageFlags } from "discord.js";
 import { config } from "./config";
 import { NewYearPosts } from "./db";
@@ -7,22 +7,44 @@ import { NewYearPosts } from "./db";
 // [minutes ahead of UTC on jan 1, ...[flag, ...places]]. US states and cities share one US flag.
 type Stop = [offset: number, ...groups: [flag: string, ...places: string[]][]];
 const STOPS: Stop[] = [
-	[780, ["🇳🇿", "New Zealand"]],
-	[660, ["🇦🇺", "Sydney", "Melbourne"]],
-	[540, ["🇯🇵", "Japan"], ["🇰🇷", "South Korea"]],
-	[480, ["🇨🇳", "China"], ["🇵🇭", "the Philippines"], ["🇹🇼", "Taiwan"], ["🇸🇬", "Singapore"]],
-	[420, ["🇻🇳", "Vietnam"], ["🇹🇭", "Thailand"], ["🇮🇩", "Jakarta"]],
+	[840, ["🇰🇮", "Kiritimati"]],
+	[825, ["🇳🇿", "the Chatham Islands"]],
+	[780, ["🇳🇿", "New Zealand"], ["🇼🇸", "Samoa"], ["🇹🇴", "Tonga"]],
+	[720, ["🇫🇯", "Fiji"], ["🇹🇻", "Tuvalu"], ["🇲🇭", "the Marshall Islands"]],
+	[660, ["🇦🇺", "Sydney", "Melbourne"], ["🇸🇧", "the Solomon Islands"], ["🇳🇨", "New Caledonia"]],
+	[630, ["🇦🇺", "Adelaide"]],
+	[600, ["🇦🇺", "Brisbane"], ["🇵🇬", "Papua New Guinea"], ["🇬🇺", "Guam"], ["🇷🇺", "Vladivostok"]],
+	[570, ["🇦🇺", "Darwin"]],
+	[540, ["🇯🇵", "Japan"], ["🇰🇷", "South Korea"], ["🇰🇵", "North Korea"], ["🇵🇼", "Palau"]],
+	[525, ["🇦🇺", "Eucla, Australia"]],
+	[480, ["🇨🇳", "China"], ["🇵🇭", "the Philippines"], ["🇹🇼", "Taiwan"], ["🇸🇬", "Singapore"], ["🇲🇾", "Malaysia"], ["🇦🇺", "Perth"]],
+	[420, ["🇻🇳", "Vietnam"], ["🇹🇭", "Thailand"], ["🇰🇭", "Cambodia"], ["🇱🇦", "Laos"], ["🇮🇩", "Jakarta"]],
+	[390, ["🇲🇲", "Myanmar"]],
+	[360, ["🇧🇩", "Bangladesh"], ["🇧🇹", "Bhutan"], ["🇰🇬", "Kyrgyzstan"]],
+	[345, ["🇳🇵", "Nepal"]],
 	[330, ["🇮🇳", "India"], ["🇱🇰", "Sri Lanka"]],
-	[180, ["🇹🇷", "Turkey"], ["🇸🇦", "Saudi Arabia"], ["🇷🇺", "Moscow"], ["🇰🇪", "Kenya"]],
-	[120, ["🇺🇦", "Ukraine"], ["🇫🇮", "Finland"], ["🇬🇷", "Greece"], ["🇪🇬", "Egypt"], ["🇿🇦", "South Africa"]],
-	[60, ["🇩🇪", "Germany"], ["🇫🇷", "France"], ["🇵🇱", "Poland"], ["🇮🇹", "Italy"], ["🇪🇸", "Spain"]],
-	[0, ["🇬🇧", "the UK"], ["🇮🇪", "Ireland"], ["🇵🇹", "Portugal"]],
-	[-180, ["🇧🇷", "Brazil"], ["🇦🇷", "Argentina"], ["🇨🇱", "Chile"]],
-	[-300, ["🇺🇸", "New York", "Florida"], ["🇨🇦", "Toronto"], ["🇨🇴", "Colombia"]],
-	[-360, ["🇺🇸", "Texas", "Chicago"], ["🇲🇽", "Mexico City"]],
-	[-420, ["🇺🇸", "Denver", "Arizona", "Utah"]],
-	[-480, ["🇺🇸", "Los Angeles", "Washington State", "Las Vegas"]],
-	[-600, ["🇺🇸", "Hawaii"]],
+	[300, ["🇵🇰", "Pakistan"], ["🇰🇿", "Kazakhstan"], ["🇺🇿", "Uzbekistan"], ["🇲🇻", "the Maldives"]],
+	[270, ["🇦🇫", "Afghanistan"]],
+	[240, ["🇦🇪", "Dubai"], ["🇬🇪", "Georgia"], ["🇦🇲", "Armenia"], ["🇦🇿", "Azerbaijan"]],
+	[210, ["🇮🇷", "Iran"]],
+	[180, ["🇹🇷", "Turkey"], ["🇸🇦", "Saudi Arabia"], ["🇷🇺", "Moscow"], ["🇰🇪", "Kenya"], ["🇮🇶", "Iraq"], ["🇪🇹", "Ethiopia"]],
+	[120, ["🇺🇦", "Ukraine"], ["🇫🇮", "Finland"], ["🇬🇷", "Greece"], ["🇪🇬", "Egypt"], ["🇷🇴", "Romania"], ["🇿🇦", "South Africa"]],
+	[60, ["🇩🇪", "Germany"], ["🇫🇷", "France"], ["🇵🇱", "Poland"], ["🇮🇹", "Italy"], ["🇪🇸", "Spain"], ["🇸🇪", "Sweden"], ["🇳🇬", "Nigeria"]],
+	[0, ["🇬🇧", "the UK"], ["🇮🇪", "Ireland"], ["🇵🇹", "Portugal"], ["🇮🇸", "Iceland"], ["🇬🇭", "Ghana"]],
+	[-60, ["🇨🇻", "Cape Verde"], ["🇵🇹", "the Azores"]],
+	[-120, ["🇬🇱", "Nuuk, Greenland"]],
+	[-180, ["🇧🇷", "Brazil"], ["🇦🇷", "Argentina"], ["🇨🇱", "Chile"], ["🇺🇾", "Uruguay"]],
+	[-210, ["🇨🇦", "Newfoundland"]],
+	[-240, ["🇵🇷", "Puerto Rico"], ["🇨🇦", "Nova Scotia"], ["🇻🇪", "Venezuela"], ["🇧🇴", "Bolivia"]],
+	[-300, ["🇺🇸", "New York", "Florida"], ["🇨🇦", "Toronto"], ["🇨🇴", "Colombia"], ["🇵🇪", "Peru"], ["🇯🇲", "Jamaica"]],
+	[-360, ["🇺🇸", "Texas", "Chicago", "New Orleans"], ["🇲🇽", "Mexico City"], ["🇬🇹", "Guatemala"]],
+	[-420, ["🇺🇸", "Denver", "Arizona", "Utah", "New Mexico"]],
+	[-480, ["🇺🇸", "Los Angeles", "Washington State", "Las Vegas"], ["🇲🇽", "Tijuana"]],
+	[-540, ["🇺🇸", "Alaska"]],
+	[-570, ["🇵🇫", "the Marquesas Islands"]],
+	[-600, ["🇺🇸", "Hawaii"], ["🇵🇫", "Tahiti"]],
+	[-660, ["🇦🇸", "American Samoa"], ["🇳🇺", "Niue"]],
+	[-720, ["🇺🇸", "Baker Island"]],
 	[-780, ["", "THE WORLD AND EVERYONE IN IT"]], // when the hub says so: an hour after the last midnight on earth
 ];
 
