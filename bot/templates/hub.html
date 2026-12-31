@@ -446,8 +446,7 @@
 		[630, "au adelaide"],
 		[600, "au brisbane", "pg papua new guinea", "gu guam", "ru vladivostok"],
 		[570, "au darwin"],
-		[540, "jp japan", "kr south korea", "kp north korea", "pw palau"],
-		[525, "au eucla, australia"],
+		[540, "jp japan", "kr south korea", "kp north korea", "pw palau", [15, "au eucla, australia"]], // [15, ..] joins 15 minutes in, so japan keeps its whole hour
 		[480, "cn china", "ph philippines", "tw taiwan", "sg singapore", "my malaysia", "au perth"],
 		[420, "vn vietnam", "th thailand", "kh cambodia", "la laos", "id jakarta"],
 		[390, "mm myanmar"],
@@ -481,6 +480,8 @@
 	const nyYear = (d => d.getFullYear() + (d.getMonth() === 11 ? 1 : 0))(new Date(Date.now()));
 	const midnight = i => Date.UTC(nyYear, 0, 1) - ZONES[i][0] * 60000;
 	const reached = () => { let i = -1; while (i + 1 < ZONES.length && Date.now() >= midnight(i + 1)) i++; return i; }; // -1: nobody yet
+	// a zone's places, leaving out late joiners until their own midnight (unless `all`)
+	const placesIn = (i, all) => ZONES[i].slice(1).flatMap(p => typeof p === "string" ? p : all || Date.now() >= midnight(i) + p[0] * 60000 ? p[1] : []);
 	const newyear = document.documentElement.classList.contains("newyear");
 	let fireworksBurst = () => {}; // set by the canvas code below
 
@@ -548,7 +549,7 @@
 			if (i !== zone) {
 				if (zone !== null) fireworksBurst(); // midnight just hit somewhere while the page was open
 				zone = i; since = performance.now();
-				if (i >= 0) for (const p of ZONES[i].slice(1)) new Image().src = src(p.split(" ")[0]); // so they're ready when their turn comes
+				if (i >= 0) for (const p of placesIn(i, true)) new Image().src = src(p.split(" ")[0]); // so they're ready when their turn comes
 			}
 			if (i < 0) {
 				put(say, "new years begins in..");
@@ -557,7 +558,7 @@
 				put(say, "HAPPY NEW YEARS TO");
 				show("THE\u00a0WORLD\u00a0AND EVERYONE\u00a0IN\u00a0IT", true, "earth");
 			} else {
-				const places = ZONES[i].slice(1);
+				const places = placesIn(i);
 				put(say, "HAPPY NEW YEARS TO");
 				const [code, ...place] = places[Math.floor((performance.now() - since) / PLACE_MS) % places.length].split(" ");
 				show(place.join(" ").toUpperCase(), true, code);
