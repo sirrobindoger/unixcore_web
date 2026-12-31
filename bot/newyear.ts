@@ -21,7 +21,7 @@ const STOPS: Stop[] = [
 	[-300, ["🇺🇸", "New York", "Florida"], ["🇨🇦", "Toronto"], ["🇨🇴", "Colombia"]],
 	[-360, ["🇺🇸", "Texas", "Chicago"], ["🇲🇽", "Mexico City"]],
 	[-420, ["🇺🇸", "Denver", "Arizona", "Utah"]],
-	[-480, ["🇺🇸", "Los Angeles", "Seattle", "Las Vegas"]],
+	[-480, ["🇺🇸", "Los Angeles", "Washington State", "Las Vegas"]],
 	[-600, ["🇺🇸", "Hawaii"]],
 	[-780, ["", "THE WORLD AND EVERYONE IN IT"]], // when the hub says so: an hour after the last midnight on earth
 ];
