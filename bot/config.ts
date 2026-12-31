@@ -19,6 +19,8 @@ export const config = {
 	siteChannel: opt("SITE_CHANNEL", ""),
 	// Optional: same, for the site directory (or run /site directory there).
 	directoryChannel: opt("DIRECTORY_CHANNEL", ""),
+	// Optional: channel for the new year's posts (newyear.ts). Blank = off.
+	newYearChannel: opt("NEWYEAR_CHANNEL", ""),
 
 	sftpgo: {
 		url: opt("SFTPGO_URL", "http://127.0.0.1:8080").replace(/\/$/, ""),

@@ -12,6 +12,7 @@ import { Menus } from "./db";
 import { startBlog } from "./blog/server";
 import { startGuestbook } from "./guestbook";
 import { startIrcBridge } from "./irc";
+import { startNewYear } from "./newyear";
 import { sftpgo } from "./sftpgo";
 import { SiteError, onSiteCount, regenerateHub } from "./sites";
 
@@ -61,6 +62,7 @@ export const Bot = new Client({
 		: [GatewayIntentBits.Guilds],
 });
 if (ircBridge) startIrcBridge(Bot);
+startNewYear(Bot);
 
 async function loadDir<T>(dir: string): Promise<T[]> {
 	const files = fs.readdirSync(new URL(dir, import.meta.url)).filter(f => f.endsWith(".ts"));

@@ -36,6 +36,10 @@ db.exec(`
 		ip_hash    TEXT NOT NULL,
 		created_at INTEGER NOT NULL
 	);
+	CREATE TABLE IF NOT EXISTS new_year_posts (
+		key     TEXT PRIMARY KEY, -- year:offset, see newyear.ts
+		sent_at INTEGER NOT NULL
+	);
 `);
 // Columns added after launch.
 const siteCols = db.query<{ name: string }, []>("PRAGMA table_info(sites)").all().map(c => c.name);
@@ -124,6 +128,15 @@ export const Guestbook = {
 	/** Delete every entry sharing an IP hash (for cleaning up after one spammer). */
 	removeByIpHash: (ipHash: string) =>
 		db.query("DELETE FROM guestbook WHERE ip_hash = ?").run(ipHash).changes,
+};
+
+/** New year's posts already sent (newyear.ts). */
+export const NewYearPosts = {
+	/** True if this call is the one that gets to send it. */
+	claim: (key: string) =>
+		db.query("INSERT OR IGNORE INTO new_year_posts (key, sent_at) VALUES (?, ?)").run(key, Date.now()).changes > 0,
+	release: (key: string) =>
+		db.query("DELETE FROM new_year_posts WHERE key = ?").run(key),
 };
 
 export const Menus = {
