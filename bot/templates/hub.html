@@ -150,7 +150,9 @@
 	.list li { break-inside: avoid; }
 	.list a { display: block; padding: 3px 0; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.list a:hover { text-decoration: underline; }
+	/* heat map: h5 was updated in the last day, h0 over 90 days ago (steps are HEAT_DAYS in sites.ts) */
 	.list .live a { font-weight: 700; }
+	.live .h0 { color: #7a4a7a; } .live .h1 { color: #925492; } .live .h2 { color: #ab5eab; } .live .h3 { color: #c568c5; } .live .h4 { color: #e076e0; } .live .h5 { color: #ffa6ff; }
 	.list .empty a { color: #6b6b6b; }
 	.list hr { border: 0; border-top: 1px solid #333; margin: 12px 0; }
 

@@ -31,20 +31,45 @@ const IMG_RE = /\.(png|gif|jpe?g)$/i;
 const siteCountListeners: ((count: number) => void)[] = [];
 export const onSiteCount = (fn: (count: number) => void) => { siteCountListeners.push(fn); };
 
-/** Rewrites <sites>/index.html listing every active site. */
+const activeSites = () => Sites.all().filter(r => r.status === "active");
+
+// Site list heat map: updated within this many days → h5 (brightest) down to h1; anything older is h0.
+// The colors are in hub.html.
+const HEAT_DAYS = [1, 7, 30, 60, 90];
+
+function heat(updatedAt: number) {
+	if (!updatedAt) return { level: 0, title: "" }; // no files
+	const days = Math.max(0, (Date.now() - updatedAt) / 86_400_000);
+	const step = HEAT_DAYS.findIndex(d => days < d), n = Math.floor(days);
+	return {
+		level: step < 0 ? 0 : HEAT_DAYS.length - step,
+		title: n < 1 ? "updated in the last day" : `updated ${n} day${n === 1 ? "" : "s"} ago`,
+	};
+}
+
+/** Rewrites <sites>/index.html listing every active site, copies its assets, and tells the listeners. */
 export async function regenerateHub() {
-	const rows = Sites.all().filter(r => r.status === "active");
-	for (const fn of siteCountListeners) fn(rows.length);
-	// Sites someone has actually built go first (bold); untouched starter pages go after, greyed out.
-	const slugs = rows.map(r => r.slug).sort();
-	const starter = await Promise.all(slugs.map(isStarter));
-	const list = (cls: string, group: string[]) => group.length
-		? `\t\t\t\t<ul class="${cls}">\n${group.map(s => `\t\t\t\t\t<li><a href="/${s}/">${s}</a></li>`).join("\n")}\n\t\t\t\t</ul>`
-		: "";
-	const live = slugs.filter((_, i) => !starter[i]), empty = slugs.filter((_, i) => starter[i]);
-	const siteList = [list("live", live), list("empty", empty)].filter(Boolean).join("\n\t\t\t\t<hr>\n");
+	for (const fn of siteCountListeners) fn(activeSites().length);
 	await fs.mkdir(config.sitesDir, { recursive: true });
 	await fs.cp(hubAssets, path.join(config.sitesDir, "_hub"), { recursive: true });
+	await writeHubPage();
+}
+
+/** Just the page. Also run on a timer (bot.ts): uploads go straight to SFTPGo, so nothing tells us a site changed. */
+export async function writeHubPage() {
+	const rows = activeSites();
+	// Sites someone has actually built go first, colored by last update; untouched starter pages go after, greyed out.
+	const slugs = rows.map(r => r.slug).sort();
+	const sites = await Promise.all(slugs.map(async slug => ({ slug, ...await card(slug) })));
+	const list = (cls: string, items: string[]) => items.length
+		? `\t\t\t\t<ul class="${cls}">\n${items.map(a => `\t\t\t\t\t<li>${a}</li>`).join("\n")}\n\t\t\t\t</ul>`
+		: "";
+	const live = sites.filter(s => !s.isStarter).map(s => {
+		const { level, title } = heat(s.updatedAt);
+		return `<a class="h${level}" href="/${s.slug}/"${title && ` title="${title}"`}>${s.slug}</a>`;
+	});
+	const empty = sites.filter(s => s.isStarter).map(s => `<a href="/${s.slug}/">${s.slug}</a>`);
+	const siteList = [list("live", live), list("empty", empty)].filter(Boolean).join("\n\t\t\t\t<hr>\n");
 	const imagesIn = async (sub: string) =>
 		(await fs.readdir(path.join(hubAssets, sub)).catch(() => [] as string[])).filter(f => IMG_RE.test(f)).sort();
 	// hub/buttons/ is a row of buttons (usually 88x31) next to the badge in the footer

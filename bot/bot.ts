@@ -14,7 +14,7 @@ import { startGuestbook } from "./guestbook";
 import { startIrcBridge } from "./irc";
 import { startNewYear } from "./newyear";
 import { sftpgo } from "./sftpgo";
-import { SiteError, onSiteCount, regenerateHub } from "./sites";
+import { SiteError, onSiteCount, regenerateHub, writeHubPage } from "./sites";
 
 export type DiscordCommand = {
 	data: SlashCommandOptionsOnlyBuilder | SlashCommandSubcommandsOnlyBuilder;
@@ -147,6 +147,8 @@ Bot.once(Events.ClientReady, async client => {
 	}
 
 	await regenerateHub();
+	// Keeps the site list's last-updated colors current.
+	setInterval(() => writeHubPage().catch(e => console.error("Refreshing the hub:", e)), 10 * 60_000);
 });
 
 Bot.on(Events.InteractionCreate, onInteraction);
